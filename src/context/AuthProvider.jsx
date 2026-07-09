@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import AuthContext from './AuthContext';
 
@@ -33,8 +33,10 @@ function AuthProvider({children}) {
 
     const isLoggedIn = !!token;
 
+    const values = useMemo(() => ({token, user, login, logout, isLoggedIn}))
+
   return (
-    <AuthContext.Provider value={{ token, user, login, logout, isLoggedIn }}>
+    <AuthContext.Provider value={values}>
         {children}
     </AuthContext.Provider>
   )
