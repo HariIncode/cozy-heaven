@@ -1,4 +1,5 @@
 import "./assets/bootstrap.min.css";
+import "../node_modules/bootstrap/dist/js/bootstrap.bundle.js"
 import "../src/App.css";
 
 import { StrictMode } from "react";
