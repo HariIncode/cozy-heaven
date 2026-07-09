@@ -101,7 +101,7 @@ function UserProfile() {
                 <div className="col-md-6">
                   <p className="cozy-subtitle small mb-1">Total Bookings</p>
                   <p className="fw-semibold mb-0">
-                    {profile.totalBookings ?? 0}
+                    {Object.keys(profile.bookings).length ?? 0}
                   </p>
                 </div>
                 <div className="col-md-6">
