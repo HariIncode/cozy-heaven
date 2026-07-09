@@ -6,6 +6,10 @@ function RoomCard({ room, hotelId, showActions = false, onEdit, onDelete }) {
   const { isLoggedIn } = useContext(AuthContext);
   const navigate = useNavigate();
 
+  // Support both field names — available (renamed) and isAvailable (original)
+  // whichever the backend returns
+  const isAvailable = room.available ?? room.isAvailable ?? true;
+
   const roomTypeColors = {
     STANDARD:   { bg: "#eff6ff", color: "#1d4ed8" },
     DELUXE:     { bg: "#f0fdf4", color: "#15803d" },
@@ -34,7 +38,7 @@ function RoomCard({ room, hotelId, showActions = false, onEdit, onDelete }) {
         <span>🛏 {room.bedSize} Bed</span>
         <span>👥 Capacity: {room.capacity}</span>
         <span>📐 {room.sizeSQM} sq.m</span>
-        <span>{room.ac ? "❄️ Air Conditioned" : "🌀 Non-AC"}</span>
+        <span>{room.ac ?? room.isAC ? "❄️ Air Conditioned" : "🌀 Non-AC"}</span>
       </div>
 
       {/* Availability badge */}
@@ -42,11 +46,11 @@ function RoomCard({ room, hotelId, showActions = false, onEdit, onDelete }) {
         <span
           className="cozy-badge"
           style={{
-            background: room.available ? "#f0fdf4" : "#fef2f2",
-            color:      room.available ? "#15803d" : "#b91c1c",
+            background: isAvailable ? "#f0fdf4" : "#fef2f2",
+            color:      isAvailable ? "#15803d" : "#b91c1c",
           }}
         >
-          {room.available ? "Available" : "Unavailable"}
+          {isAvailable ? "✓ Available" : "✗ Unavailable"}
         </span>
       </div>
 
@@ -61,7 +65,9 @@ function RoomCard({ room, hotelId, showActions = false, onEdit, onDelete }) {
 
         {/* Buttons */}
         <div className="d-flex gap-2">
-          {isLoggedIn && room.isAvailable && (
+
+          {/* Book Now — visible to any logged-in user if room is available */}
+          {isLoggedIn && isAvailable && (
             <button
               className="btn cozy-btn-primary flex-grow-1"
               onClick={() => navigate(`/booking/new/${room.roomId}`)}
@@ -69,6 +75,32 @@ function RoomCard({ room, hotelId, showActions = false, onEdit, onDelete }) {
               Book Now
             </button>
           )}
+
+          {/* Not logged in — prompt to login */}
+          {!isLoggedIn && isAvailable && (
+            <button
+              className="btn cozy-btn-outline flex-grow-1"
+              onClick={() => navigate("/login")}
+            >
+              Login to Book
+            </button>
+          )}
+
+          {/* Unavailable */}
+          {!isAvailable && !showActions && (
+            <button className="btn w-100 fw-semibold" disabled
+              style={{
+                background: "#f5f5f5",
+                border: "2px solid #d1d5db",
+                color: "#9ca3af",
+                borderRadius: "8px",
+              }}
+            >
+              Not Available
+            </button>
+          )}
+
+          {/* Owner/Admin actions */}
           {showActions && (
             <>
               <button className="btn cozy-btn-outline" onClick={onEdit}>

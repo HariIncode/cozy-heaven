@@ -107,8 +107,6 @@ function AdminDashboard() {
             <div className="col-md-3" key={label}>
               <div
                 className="cozy-card p-4 text-center"
-                style={{ cursor: "pointer" }}
-                onClick={() => navigate(route)}
               >
                 <div style={{ fontSize: "2.5rem", marginBottom: "8px" }}>
                   {icon}

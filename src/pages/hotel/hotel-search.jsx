@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import * as yup from 'yup';
-import { Formik, Form, ErrorMessage, Field} from 'formik';
+import * as yup from "yup";
+import { Formik, Form, ErrorMessage, Field } from "formik";
 import toast from "react-hot-toast";
 
 import { useLoadingBar } from "../../context/LoadingBarContext";
 import HotelDataService from "../../services/hotelService";
-import HotelCard from '../../components/HotelCard';
+import HotelCard from "../../components/HotelCard";
 
 function HotelSearch() {
   const [results, setResults] = useState([]);
@@ -22,9 +22,15 @@ function HotelSearch() {
     guests: 1,
   };
 
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
   const validationSchema = yup.object().shape({
     location: yup.string().required("Location is required"),
-    checkIn: yup.date().required("Check-in date is required"),
+    checkIn: yup
+      .date()
+      .required("Check-in date is required")
+      .min(today, "Check-in date cannot be in the past"),
     checkOut: yup
       .date()
       .required("Check-out date is required")
@@ -33,34 +39,39 @@ function HotelSearch() {
   });
 
   const handleSubmit = (values) => {
-
     loadingBar.current.continuousStart();
 
-    const toastId = toast.loading("Searching Hotels.")
+    const toastId = toast.loading("Searching Hotels.");
 
-    HotelDataService
-      .getByLocation(values)
+    HotelDataService.getByLocation(values)
       .then((response) => {
-
         console.log(response);
-        
 
-      setResults(response.data);
-      setSearched(true);
-      if (response.data.length === 0 ) {
-        toast("No hotels available at the moment.", {
-          id : toastId
+        setResults(response.data);
+        setSearched(true);
+        if (response.data.length === 0) {
+          toast("No hotels available at the moment.", {
+            id: toastId,
+          });
+        }
+        toast.success("Hotels Found", {
+          id: toastId,
         });
-      }
       })
       .catch((error) => {
-        toast.error( error.status === 404 ? "No Hotel Found" : "Search Failed" , {
-          id : toastId
-        });
+        if (error.response.status === 404) {
+          toast.error("No Hotel Found", { id: toastId });
+        } else if (Object.keys(error.response.data).length) {
+          toast.error("Check out Date Must be After Checkin", {
+            id: toastId,
+          });
+        }
+        setResults([]);
       })
       .finally(() => {
         loadingBar.current.complete();
-      })
+        toast.dismiss({ id: toastId });
+      });
   };
 
   return (

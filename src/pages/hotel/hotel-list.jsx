@@ -82,7 +82,9 @@ function HotelList() {
               {hotels.length} properties listed
             </p>
           </div>
-          {(user?.role === "HOTEL_OWNER" || user?.role === "ADMIN") && (
+          {(user?.role === "HOTEL_OWNER"
+          //  || user?.role === "ADMIN"
+          ) && (
             <button
               className="btn cozy-btn-primary"
               onClick={() => navigate("/hotel/add")}
@@ -105,7 +107,8 @@ function HotelList() {
                 <HotelCard
                   hotel={hotel}
                   showActions={
-                    user?.role === "HOTEL_OWNER" || user?.role === "ADMIN"
+                    user?.role === "HOTEL_OWNER" 
+                    // || user?.role === "ADMIN"
                   }
                   onDelete={() => handleDelete(hotel.hotelId)}
                   onEdit={() => navigate(`/hotel/edit/${hotel.hotelId}`)}

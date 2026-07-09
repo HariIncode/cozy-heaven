@@ -10,8 +10,12 @@ class BookingDataService {
     return http.post(`/booking/cancel`, data);
   }
 
-  complete(bookingId) {
+  completeBooking(bookingId) {
     return http.put(`/booking/complete/${bookingId}`);
+  }
+
+  markNoShow(id){
+    return http.patch(`/booking/noshow/${id}`);
   }
 
   get(bookingId) {

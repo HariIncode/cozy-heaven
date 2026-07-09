@@ -1,18 +1,19 @@
-import React, { useContext, useEffect, useState } from "react";
-import { useLoaderData, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import toast from "react-hot-toast";
+import Swal from "sweetalert2";
 
-import AuthContext from "../../context/AuthContext";
 import { useLoadingBar } from "../../context/LoadingBarContext";
 import bookingService from "../../services/bookingService";
-import toast from "react-hot-toast";
+import refundService from "../../services/refundService";
 
 function BookingDetail() {
   const { bookingId } = useParams();
   const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
   const loadingBar = useLoadingBar();
 
   const [booking, setBooking] = useState(null);
+  const [refunds, setRefunds] = useState([]);
 
   useEffect(() => {
     loadingBar.current.continuousStart();
@@ -23,14 +24,27 @@ function BookingDetail() {
       })
       .catch(() => {
         toast.error("Failed to load booking details");
+      });
+
+    refundService
+      .getByBookingId(bookingId)
+      .then((res) => {
+        setRefunds(res.data);
+      })
+      .catch((err) => {
+        console.log(err.response);
+
+        if (err.response.status !== 404) {
+          toast.error("Failed to load refund details");
+        }
       })
       .finally(() => {
         loadingBar.current.complete();
       });
-  }, [bookingId]);
+  }, [bookingId, loadingBar]);
 
   const handleCancel = () => {
-     Swal.fire({
+    Swal.fire({
       title: "Cancel this booking?",
       text: "A refund will be calculated based on our cancellation policy.",
       icon: "warning",
@@ -39,37 +53,39 @@ function BookingDetail() {
       showCancelButton: true,
       confirmButtonText: "Yes, cancel",
       confirmButtonColor: "#dc2626",
-    })
-    .then((res) => {
-      if(res.isConfirmed){
-        if(!res.value || res.value.trim().length < 10){
+    }).then((res) => {
+      if (res.isConfirmed) {
+        if (!res.value || res.value.trim().length < 10) {
           toast.error("Please enter a valid reason (at least 10 characters)");
           return;
         }
 
         const toastId = toast.loading("Cancelling booking...");
         loadingBar.current.staticStart();
+
+        const payload = {
+          bookingId: bookingId,
+          reason: res.value,
+        };
+
         bookingService
-          .cancelBooking(bookingId, { reason: res.value })
+          .cancelBooking(payload)
           .then((res) => {
             toast.success("Booking Cancelled", {
-              id: toastId
+              id: toastId,
             });
             setBooking(res.data);
           })
           .catch((err) => {
-            toast.error(
-              err.response.data || "Cancellation failed",
-              {
-                id: toastId
-              }
-            )
+            toast.error(err.response.data || "Cancellation failed", {
+              id: toastId,
+            });
           })
           .finally(() => {
             loadingBar.current.complete();
-          })
+          });
       }
-    })
+    });
   };
 
   const statusStyles = {
@@ -88,6 +104,13 @@ function BookingDetail() {
     PARTIAL_REFUND: { bg: "#fdf4ff", color: "#7e22ce" },
   };
 
+  const refundStyles = {
+    REQUESTED: { bg: "#fff7ed", color: "#c2410c" },
+    APPROVED: { bg: "#eff6ff", color: "#1d4ed8" },
+    PROCESSED: { bg: "#f0fdf4", color: "#15803d" },
+    REJECTED: { bg: "#fef2f2", color: "#b91c1c" },
+  };
+
   if (!booking) return null;
 
   const statusStyle = statusStyles[booking.status] || statusStyles.PENDING;
@@ -101,7 +124,7 @@ function BookingDetail() {
           <div className="col-md-8">
             <button
               className="btn cozy-btn-outline mb-4"
-              onClick={() => navigate(-1)}
+              onClick={() => navigate("/bookings")}
             >
               ← Back
             </button>
@@ -117,11 +140,12 @@ function BookingDetail() {
                 </p>
               </div>
               <span
-                className="cozy-badge"
+                className="cozy-badge cozy-btn-outline"
                 style={{
                   ...statusStyle,
                   fontSize: "0.9rem",
                   padding: "6px 12px",
+                  backgroundColor: "white",
                 }}
               >
                 {booking.status}
@@ -183,8 +207,7 @@ function BookingDetail() {
                     <b className="text-dark">{booking.transactionId || "—"}</b>
                   </span>
                   <span>
-                    Method:{" "}
-                    <b className="text-dark">{booking.paymentMethod || "—"}</b>
+                    Method: <b className="text-dark">UPI</b>
                   </span>
                 </div>
                 <span
@@ -199,6 +222,48 @@ function BookingDetail() {
                 </span>
               </div>
             </div>
+
+            {/* Refund Status */}
+            {refunds.refundStatus && (
+              <div className="cozy-card p-4 mb-4">
+                <h5 className="fw-bold mb-3">Refund Status</h5>
+
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <div className="d-flex flex-column gap-1 cozy-subtitle">
+                    <span>
+                      Refund Amount:{" "}
+                      <b className="text-dark">₹{refunds.refundAmount ?? 0}</b>
+                    </span>
+
+                    {refunds.refundPercentage != null && (
+                      <span>
+                        Refund Percentage:{" "}
+                        <b className="text-dark">{refunds.refundPercentage}%</b>
+                      </span>
+                    )}
+
+                    {refunds.refundReason && (
+                      <span>
+                        Reason:{" "}
+                        <b className="text-dark">{refunds.refundReason}</b>
+                      </span>
+                    )}
+                  </div>
+
+                  <span
+                    className="cozy-badge"
+                    style={{
+                      ...(refundStyles[refunds.refundStatus] ||
+                        refundStyles.REQUESTED),
+                      fontSize: "0.85rem",
+                      padding: "5px 10px",
+                    }}
+                  >
+                    {refunds.refundStatus}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Guests */}
             {booking.guests && booking.guests.length > 0 && (

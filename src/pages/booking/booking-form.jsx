@@ -101,7 +101,7 @@ function BookingForm() {
       .createBooking(payload)
       .then((res) => {
         toast.success("Booking created successfully!", { id: toastId });
-        navigate(`/bookings/${res.data.bookingId}`);
+        navigate(`/payment/${res.data.bookingId}`);
       })
       .catch((error) => {
         toast.error(

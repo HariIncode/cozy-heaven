@@ -13,7 +13,7 @@ class RefundDataService {
     return http.put(`/refund/process/${refundId}`);
   }
 
-  process(refundId) {
+  reject(refundId) {
     return http.put(`/refund/reject/${refundId}`);
   }
 

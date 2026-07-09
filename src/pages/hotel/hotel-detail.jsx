@@ -8,7 +8,7 @@ import HotelDataService from "../../services/hotelService";
 import RoomDataService from "../../services/roomService";
 import ReviewDataService from "../../services/reviewService";
 import StarRating from "../../components/StarRating";
-import RoomCard from '../../components/RoomCard';
+import RoomCard from "../../components/RoomCard";
 
 function HotelDetails() {
   const { hotelId } = useParams();
@@ -20,36 +20,39 @@ function HotelDetails() {
   const [rooms, setRooms] = useState([]);
   const [reviews, setReviews] = useState([]);
 
- useEffect(() => {
-  loadingBar.current.continuousStart();
+  useEffect(() => {
+    loadingBar.current.continuousStart();
 
-  const toastId = toast.loading("Fetching Details...");
+    const toastId = toast.loading("Fetching Details...");
 
-  Promise.all([
-    HotelDataService.getHotelById(hotelId),
-    RoomDataService.getByHotelId(hotelId),
-    ReviewDataService.getByHotelId(hotelId),
-  ])
-    .then(([hotelRes, roomRes, revRes]) => {
-      setHotel(hotelRes.data);
-      setRooms(roomRes.data);
-      setReviews(revRes.data);
+    Promise.all([
+      HotelDataService.getHotelById(hotelId),
+      RoomDataService.getByHotelId(hotelId),
+      ReviewDataService.getByHotelId(hotelId),
+    ])
+      .then(([hotelRes, roomRes, revRes]) => {
+        setHotel(hotelRes.data);
+        setRooms(roomRes.data);
+        setReviews(revRes.data);
 
-      toast.success("Details fetched successfully.", {
-        id: toastId,
+        console.log(revRes.data);
+        
+
+        toast.success("Details fetched successfully.", {
+          id: toastId,
+        });
+      })
+      .catch(() => {
+        toast.error("Failed to load hotel details", {
+          id: toastId,
+        });
+      })
+      .finally(() => {
+        console.log(loadingBar.current);
+
+        loadingBar.current.complete();
       });
-    })
-    .catch(() => {
-      toast.error("Failed to load hotel details", {
-        id: toastId,
-      });
-    })
-    .finally(() => {
-      console.log(loadingBar.current);
-      
-      loadingBar.current.complete();
-    });
-}, [hotelId]);
+  }, [hotelId]);
 
   if (!hotel) return null;
 

@@ -50,7 +50,7 @@ function ReviewForm() {
     comments: yup.string().max(1000, "Max 1000 characters"),
   });
 
-  const handleSubmit = () => {
+  const handleSubmit = (values) => {
     const toastId = toast.loading("Submitting review");
     loadingBar.current.staticStart();
 

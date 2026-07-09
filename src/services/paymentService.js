@@ -6,7 +6,7 @@ class PaymentDataService {
     return http.post(`/payment/${bookingId}`, data);
   }
 
-  update(data) {
+  updatePaymentStatus(data) {
     return http.put(`/payment`, data);
   }
 

@@ -21,6 +21,7 @@ function BookingList() {
       .getByUserId(user.userId)
       .then((res) => {
         setBookings(res.data);
+        toast.success("Bookings Loaded Successfully")
       })
       .catch(() => {
         toast.error("Failed to load bookings");
@@ -50,8 +51,16 @@ function BookingList() {
         }
         const toastId = toast.loading("Cancelling booking...");
         loadingBar.current.staticStart();
+
+        const payload = {
+          bookingId: bookingId,
+          reason: result.value,
+        };
+
+        bookingService.cancelBooking(payload);
+
         bookingService
-          .cancelBooking(bookingId, { reason: result.value })
+          .cancelBooking(payload)
           .then(() => {
             toast.success("Booking cancelled successfully", { id: toastId });
             setBookings((prev) =>
@@ -80,14 +89,6 @@ function BookingList() {
     COMPLETED: { bg: "#f0fdf4", color: "#15803d" },
     NO_SHOW: { bg: "#f5f5f5", color: "#6b7280" },
   };
-
-  if (loading) {
-    return (
-      <div className="d-flex justify-content-center align-items-center min-vh-100">
-        <div className="spinner-border text-primary" />
-      </div>
-    );
-  }
 
   return (
     <div className="cozy-page">
